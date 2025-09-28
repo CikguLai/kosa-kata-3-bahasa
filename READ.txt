@@ -1,0 +1,102 @@
+READ.txt — Permainan Kosa Kata BM–CN–EN (Cikgu Lai)
+==========================================================
+
+Versi ini merujuk pada fail HTML semasa (Index) serta variasi baharu yang saya sediakan.
+Gunakan panduan ini untuk menjalankan permainan, mengedit kosa kata, dan eksport data.
+
+1) Fail minimum dalam folder
+----------------------------
+Letak fail-fail ini SEBARIS dalam satu folder:
+- index.html                         → permainan utama (boleh juga guna index_with_clear_reset.html)
+- SakuraGirlDaisychosic.com.mp3      → muzik latar (loop)
+- avatar_cikgulai_circle_512.png     → avatar di kredit (bawah permainan)
+- (pilihan) words.json               → senarai kosa kata untuk override automatik
+
+Struktur contoh:
+/folder-permainan
+  ├─ index.html
+  ├─ SakuraGirlDaisychosic.com.mp3
+  ├─ avatar_cikgulai_circle_512.png
+  └─ words.json          (pilihan)
+
+
+2) Cara buka & hosting ringkas
+------------------------------
+• Buka terus (double‑click): berfungsi, tetapi *auto-muat words.json* mungkin TIDAK jalan
+  kerana pelayar menghalang `fetch` pada laluan `file:///`.
+• Disyorkan: buka melalui pelayan HTTP atau hosting ringan:
+  - Netlify Drop (drag & drop)
+  - GitHub Pages / Vercel / Cloudflare Pages
+  - Pelayan tempatan (Python):
+        1) Buka Terminal/PowerShell dalam folder.
+        2) Jalankan:  python -m http.server 8000
+        3) Layari:    http://localhost:8000/index.html
+
+
+3) Kawalan permainan
+--------------------
+• ▶️ Mula Muzik / ⏸️ Jeda Muzik – togol muzik latar (status & volum disimpan ke LocalStorage).
+• Laras Volum – slider 0%…100%.
+• Pilihan Jawapan – Campur (中+EN) / Inggeris (EN) / Cina (中).
+• Markah, Masa, Soalan – dipaparkan di atas kotak soalan.
+• Logik kuiz – perlu jawab BETUL untuk ke soalan seterusnya; jawapan salah akan tolak markah 1.
+• Efek – “Tahniah!” + confetti bila betul; “Cuba lagi!” bila salah.
+• Tamat – paparan markah akhir & butang Ulang Semula.
+
+
+4) Editor Kosa Kata (mod #edit)
+-------------------------------
+• Cara buka editor: tambah `#edit` pada URL
+     contoh:  index.html#edit
+  (alternatif: `?edit=1` atau tambah `/edit` di hujung URL)
+• Bar editor (di atas permainan) mengandungi butang:
+  - ✏️ Editor Kosa Kata    : buka jadual suntingan dalam modal.
+  - 📥 Import JSON         : pilih fail `words.json` dari komputer.
+  - 💾 Simpan (Local)      : simpan senarai semasa ke LocalStorage peranti ini.
+  - ⬇️ words.json          : eksport senarai semasa sebagai JSON.
+  - ⬇️ words.csv           : eksport sebagai CSV (sesuai Excel/Sheets).
+  - ⬇️ index.html          : muat turun HTML “dibakar” dengan senarai terkini.
+  - Tutup Editor           : tutup bar/jadual editor.
+
+• Dalam modal editor:
+  - + Tambah Baris / Padam – pengurusan baris.
+  - Guna dalam Permainan   – terapkan ke permainan serta‑merta.
+  - (Jika guna versi “with_clear_reset”) butang tambahan:
+      🗑️ Hapus Semua       – kosongkan jadual (dengan pengesahan).
+      ↩️ Pulih Lalai       – kembalikan **21 kosa kata lalai binaan fail**, bukan words.json.
+
+• Format JSON (contoh satu baris):
+    { "bm": "Kenal", "cn": "认识", "en": "Know" }
+
+
+5) Auto‑muat words.json
+-----------------------
+• Jika `words.json` wujud SEBARIS dengan `index.html` dan diakses melalui HTTP,
+  permainan akan memuatkan senarai tersebut secara automatik.
+• Nota versi:
+  - Versi semasa (Index dalam kanvas) menjadikan `words.json` sebagai “lalai baharu” untuk sesi itu.
+  - Versi dipertingkat (index_with_clear_reset.html) membezakan “lalai binaan fail”
+    (21 asal) dengan data luar; butang **Pulih Lalai** kembali ke 21 asal tersebut.
+
+
+6) Petua & penyelesaian masalah
+-------------------------------
+• Editor tidak muncul?
+  - Pastikan URL ada `#edit` → contoh `index.html#edit` lalu **Hard Refresh** (Ctrl+F5 / Cmd+Shift+R).
+• `words.json` tak dimuat?
+  - Pastikan buka melalui HTTP (bukan `file:///`). Semak format JSON sah.
+• CSV pelik pada Excel?
+  - Guna fail versi baharu (eksport tambah BOM + newline `\n`), atau buka di Google Sheets.
+• Tiada bunyi?
+  - Tekan “Mula Muzik” (pelayar perlukan interaksi pengguna). Semak volum sistem/peranti.
+• Ralat konsol tentang `const a = document.createElement('a')` atau `blob`?
+  - Itu tanda ada baris kod tersesat. Ganti fail dengan versi bersih/terbaharu.
+
+
+7) Lesen & penggunaan bahan
+---------------------------
+• Pastikan hak penggunaan audio/gambar adalah milik Cikgu untuk tujuan PdP.
+• Kod contoh bebas diubah suai mengikut keperluan kelas.
+
+
+— Disediakan untuk Cikgu Lai

@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+
+<html lang="ms">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Permainan Kosa Kata — Cara 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<style>
+  :root{ --brand:#ff9800; --brandDark:#f57c00; --ok:#22c55e; --bad:#ef4444; --ink:#111827 }
+  *{box-sizing:border-box}
+  body{font-family:'Comic Neue','Comic Sans MS',cursive,sans-serif;background:linear-gradient(to bottom,#ffecd2,#fcb69f);margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+  h1{color:#ff5722;margin:16px 0 8px}
+
+  .container{width:min(900px,94%); margin:0 auto}
+
+  #topbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  #hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .hud-pill{background:#ffffffc8;border:1px solid #e5e7eb;border-radius:999px;padding:6px 10px;font-weight:800;color:var(--ink)}
+  .music-controls{display:flex;gap:8px;align-items:center}
+  .mc-btn{border:none;padding:8px 12px;border-radius:10px;cursor:pointer;font-weight:800;color:#fff;background:#2ecc71}
+  .mc-btn.pause{background:#e74c3c}
+  .vol{display:flex;gap:6px;align-items:center}
+  #bgm-vol{width:130px}
+
+  /* INLINE editor bar (between HUD & game) */
+  .editor-bar{display:none; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-start; padding:8px 10px; background:#ffffffee; border:1px solid #e5e7eb; border-radius:12px; box-shadow:0 2px 6px rgba(0,0,0,.08); margin:10px 0}
+
+  .btn{border:none; padding:8px 12px; border-radius:10px; font-weight:700; cursor:pointer}
+  .btn.primary{background:#ff9800; color:#fff}
+  .btn.ghost{background:#f3f4f6}
+  .btn.warn{background:#e74c3c; color:#fff}
+
+  #game-box{background:#fff;padding:18px;border-radius:16px;box-shadow:0 6px 14px rgba(0,0,0,.15);margin:10px 0 18px}
+  .word{font-size:clamp(22px,4.8vw,36px);font-weight:800;color:var(--ink);margin:12px 0 14px;text-align:center}
+
+  #progress-wrap{width:100%;height:10px;background:#f3f4f6;border-radius:999px;overflow:hidden;margin:6px 0 12px}
+  #progress-bar{height:100%;width:0;background:linear-gradient(90deg,#34d399,#10b981);transition:width .25s ease}
+
+  #answer-mode{display:flex;align-items:center;gap:8px;margin:6px 0 10px;justify-content:center}
+  #ans-mode{border:1px solid #ddd;border-radius:8px;padding:4px 8px;font-weight:700}
+
+  #options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  @media (max-width:520px){#options{grid-template-columns:1fr}}
+  .option{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:12px;line-height:1.25;background:#ff9800;color:#fff;border:none;cursor:pointer;transition:transform .15s ease,filter .15s ease; font-size:1.05em;font-weight:800;text-align:left}
+  .option.correct{background:#22c55e!important}
+  .option.wrong{background:#ef4444!important}
+  .opt-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;min-width:28px;border-radius:999px;background:rgba(255,255,255,.25);font-weight:800}
+  .shake{animation:shake .35s cubic-bezier(.36,.07,.19,.97) both}
+  @keyframes shake{10%,90%{transform:translateX(-1px)} 20%,80%{transform:translateX(2px)} 30%,50%,70%{transform:translateX(-4px)} 40%,60%{transform:translateX(4px)}}
+
+  #message{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1000}
+  .msg{display:inline-flex;align-items:center;gap:.6rem;padding:.6rem 1.2rem;border-radius:20px;font-size:clamp(20px,4.6vw,38px);font-weight:900;color:#fff;text-shadow:2px 2px 4px rgba(0,0,0,.3);transform:scale(.3);opacity:0}
+  .msg.success{background:linear-gradient(135deg,#00c853,#64dd17);border:3px solid #aeea00}
+  .msg.error{background:linear-gradient(135deg,#ff5252,#e91e63);border:3px solid #ff8a80}
+  .msg.show{animation:pop 500ms cubic-bezier(.25,.9,.35,1) forwards}
+  @keyframes pop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.2);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(.95);opacity:0}}
+
+  .credits{display:flex;align-items:center;gap:12px;margin:4px 0 10px;padding:10px 14px;border:1px solid #e5e7eb;border-radius:12px;background:#ffffffa6;backdrop-filter:saturate(1.2) blur(2px);box-shadow:0 2px 6px rgba(0,0,0,.06);justify-content:center}
+  .credits .avatar{width:56px;height:56px;border-radius:50%;overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+  .credits .avatar img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+  .credits .name{font-weight:800;color:#111827}
+  .credits .contact a{color:#2563eb;text-decoration:none}
+</style>
+<style>
+  .credits .tagline{opacity:.9;margin-top:2px;}
+</style>
+<style>
+.eye-btn{
+  margin-left:6px;
+  padding:6px 8px;
+  border:none;
+  border-radius:6px;
+  background:#f3f4f6;
+  cursor:pointer;
+}
+.eye-btn:active{ transform:translateY(1px); }
+</style></head>
+<body>
+<h1 id="app-title">🎯 Permainan Kosa Kata</h1>
+<div class="container">
+<!-- HUD -->
+<div id="topbar">
+<div id="hud">
+<span class="hud-pill" id="timer">⏳ 0:00</span>
+<span class="hud-pill" id="score">Markah: 0</span>
+<span class="hud-pill" id="count">Soalan: 0/0</span>
+</div>
+<div class="music-controls">
+<button aria-label="Togol muzik" class="mc-btn" id="toggle-bgm">▶️ Muzik</button>
+<div class="vol"><input aria-label="Laras volum" id="bgm-vol" max="100" min="0" type="range" value="60"/><span id="bgm-vol-val">60%</span></div>
+</div>
+</div>
+<!-- Editor bar (inline, antara HUD & game) -->
+<div class="editor-bar" id="editor-bar">
+<button class="btn primary" id="ed-open">✏️ Editor Kosa Kata</button>
+<button class="btn ghost" id="ed-exit">Tutup Bar</button>
+</div>
+<!-- Game Box -->
+<div id="game-box">
+<div id="progress-wrap"><div id="progress-bar"></div></div>
+<div id="answer-mode">
+<label for="ans-mode">Pilihan Jawapan:</label>
+<select id="ans-mode">
+<option value="mix">Campur (中 + EN)</option>
+<option value="en">Inggeris sahaja (EN)</option>
+<option value="cn">Cina sahaja (中)</option>
+</select>
+</div>
+<div class="word" id="word">...</div>
+<div id="options"></div>
+</div>
+<!-- Credits -->
+<div aria-label="Maklumat pembangun" class="credits">
+<div class="avatar"><img alt="Cikgu Lai" src="avatar_cikgulai_circle_512.png"/></div>
+<div class="meta">
+<div class="name">Hak Cipta Cikgu Lai</div>
+<div class="tagline">Seronok belajar , skor meningkat!</div>
+<div class="contact"><a href="https://wa.me/60107779607" rel="noopener" target="_blank">📲 WhatsApp Saya</a></div>
+</div>
+</div>
+</div>
+<!-- Editor Modal -->
+<div aria-hidden="true" class="ed-modal" id="editor-modal" style="display:none;align-items:center;justify-content:center;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1200">
+<div aria-labelledby="ed-title" aria-modal="true" class="ed-card" role="dialog" style="background:#fff;width:min(980px,95vw);max-height:88vh;overflow:auto;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.25)">
+<div class="ed-head" style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;z-index:2">
+<div class="ed-title" id="ed-title" style="font-weight:800;color:#111827">Editor Kosa Kata</div>
+<button class="btn ghost" id="ed-close">Tutup</button>
+</div>
+<div class="ed-body" style="padding:12px 16px">
+<div class="settings-grid" style="display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:12px">
+<div class="panel" style="border:1px solid #e5e7eb;border-radius:12px;padding:12px">
+<h3 style="margin:0 0 10px;color:#111827">Tetapan</h3>
+<div class="row" style="display:flex;gap:8px;align-items:center;margin:8px 0"><label style="min-width:140px">Nama Aplikasi</label><input id="app-name" placeholder="Permainan Kosa Kata" style="flex:1;padding:8px;border:1px solid #ddd;border-radius:10px" type="text"/></div>
+<div class="row" style="display:flex;gap:8px;align-items:center;margin:8px 0"><label style="min-width:140px">PIN Editor</label><input id="pin-input" placeholder="Set PIN baharu atau kosongkan untuk buang" style="flex:1;padding:8px;border:1px solid #ddd;border-radius:10px" type="password"/><button class="eye-btn" data-target="pin-input" type="button">👁️</button></div>
+<div class="row" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:8px 0"><button class="btn" id="save-pin">Simpan/Buang PIN</button></div>
+</div>
+<div class="panel" style="border:1px solid #e5e7eb;border-radius:12px;padding:12px">
+<h3 style="margin:0 0 10px;color:#111827">Import / Export / Simpan</h3>
+<div class="row" style="display:flex;flex-wrap:wrap;gap:10px">
+<button class="btn" id="p-import-json">Import JSON</button>
+<button class="btn" id="p-import-csv">Import CSV</button>
+<button class="btn" id="p-save-local">Simpan (Local)</button>
+<button class="btn" id="p-dl-json">⬇️ words.json</button>
+<button class="btn" id="p-dl-csv">⬇️ words.csv</button>
+<button class="btn" id="p-dl-html">⬇️ index.html (baked)</button>
+<input accept=".json,.csv" id="p-file" style="display:none" type="file">
+</input></div>
+</div>
+</div>
+<table class="ed-table" style="width:100%;border-collapse:collapse">
+<thead><tr><th style="width:44px;border:1px solid #eee;padding:8px">#</th><th style="border:1px solid #eee;padding:8px">BM</th><th style="border:1px solid #eee;padding:8px">中 (CN)</th><th style="border:1px solid #eee;padding:8px">EN</th><th style="border:1px solid #eee;padding:8px">Padam</th></tr></thead>
+<tbody id="ed-tbody"></tbody>
+</table>
+</div>
+<div class="ed-actions" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:12px 16px;border-top:1px solid #eee;position:sticky;bottom:0;background:#fff;z-index:2">
+<button class="btn" id="ed-add">+ Tambah Baris</button>
+<span style="flex:1"></span>
+<button class="btn warn" id="ed-clear">🗑️ Hapus Semua</button>
+<button class="btn ghost" id="ed-reset">↩️ Pulih Lalai</button>
+<button class="btn primary" id="ed-apply">Guna dalam Permainan</button>
+</div>
+</div>
+</div>
+<!-- PIN Modal -->
+<div aria-hidden="true" class="pin-modal" id="pin-modal" style="display:none;align-items:center;justify-content:center;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1400">
+<div class="pin-card" style="background:#fff;padding:18px;border-radius:14px;box-shadow:0 10px 26px rgba(0,0,0,.25);width:min(420px,92vw);text-align:left">
+<h3 style="margin:0 0 8px">🔒 Editor dikunci</h3>
+<p>Masukkan PIN untuk buka editor.</p>
+<div class="row" style="margin:8px 0"><input id="pin-entry" placeholder="Masukkan PIN" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:10px" type="password"/><button class="eye-btn" data-target="pin-entry" type="button">👁️</button></div>
+<div class="row" style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ghost" id="pin-cancel">Batal</button><button class="btn primary" id="pin-ok">Buka</button></div>
+</div>
+</div>
+<script>
+// ====== DATA LALAI & UTIL ======
+const builtInDefault = [
+  { bm: "Pemergian", cn: "离去", en: "Departure" },
+  { bm: "Menyentuh", cn: "轻触", en: "Touch" },
+  { bm: "Penduduk", cn: "居民", en: "Resident" },
+  { bm: "Perasaan", cn: "感受", en: "Feeling" },
+  { bm: "Saudara-mara", cn: "亲戚", en: "Relatives" },
+  { bm: "Kenal", cn: "认识", en: "Know" },
+  { bm: "Segan", cn: "羞", en: "Shy" },
+  { bm: "Kebahagiaan", cn: "幸福", en: "Happiness" },
+  { bm: "Kesihatan", cn: "健康", en: "Health" },
+  { bm: "Pekerjaan", cn: "工作", en: "Job" },
+  { bm: "Pertolongan", cn: "帮助", en: "Help" },
+  { bm: "Perjumpaan", cn: "聚会", en: "Meeting" },
+  { bm: "Persahabatan", cn: "友谊", en: "Friendship" },
+  { bm: "Penerokaan", cn: "探索", en: "Exploration" }
+];
+
+(function initAppName(){
+  const savedName = localStorage.getItem('appName') || 'Permainan Kosa Kata';
+  document.getElementById('app-title').textContent = '🎯 ' + savedName;
+  document.title = savedName + ' — Cikgu Lai';
+})();
+
+let started=false;
+function safeStart(){ if(!started){ started=true; startGame(); } }
+
+// ====== AUTO-LOAD words.json ======
+(function(){
+  fetch('words.json?cb='+Date.now(), {cache:'no-store'})
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(d => {
+      const arr = Array.isArray(d) ? d : (d && Array.isArray(d.words) ? d.words : null);
+      if(arr && arr.length) window.vocab = arr.slice();
+    })
+    .catch(()=>{/* fallback ke lalai */})
+    .finally(()=>{
+      if(!Array.isArray(window.vocab) || !window.vocab.length) window.vocab = builtInDefault.slice();
+      safeStart();
+    });
+})();
+
+// ====== GAME CORE ======
+let score=0, answeredCount=0, questions=[], currentQ=null;
+let timer=null, startTime=0, elapsed=0, animTimeout;
+
+const $=id=>document.getElementById(id);
+
+function getTotalQuestions(){ return (window.vocab||[]).length; }
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } }
+function startTimer(){ startTime=Date.now(); clearInterval(timer); timer=setInterval(()=>{ elapsed=Math.floor((Date.now()-startTime)/1000); const m=Math.floor(elapsed/60), s=String(elapsed%60).padStart(2,'0'); $('timer').innerText=`⏳ ${m}:${s}`; },1000); }
+function showMessage({text,type='success'}){ const holder=document.getElementById('message')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'message'})); clearTimeout(animTimeout); holder.innerHTML=`<div class="msg ${type}">${text}</div>`; const el=holder.firstElementChild; requestAnimationFrame(()=>el.classList.add('show')); animTimeout=setTimeout(()=>{ el.classList.remove('show'); },700); }
+
+function buildOptionsFor(q){
+  const mode=localStorage.getItem('ansLangMode')||'mix';
+  let correctLang=(mode==='en')?'en':(mode==='cn')?'cn':(Math.random()<0.5?'cn':'en');
+  let otherLang=(correctLang==='cn')?'en':'cn';
+  let correctAns=q[correctLang]; let bannedTwin=q[otherLang];
+  if(!correctAns){ correctLang=otherLang; otherLang=(correctLang==='cn')?'en':'cn'; correctAns=q[correctLang]; bannedTwin=q[otherLang]; }
+  const norm=s=>(s||'').trim().toLowerCase();
+  const banCN=norm(q.cn), banEN=norm(q.en), banTwin=norm(bannedTwin);
+  const seen=new Set([norm(correctAns)]), opts=[correctAns];
+  while(opts.length<4){
+    const list=(window.vocab||builtInDefault); if(!list.length) break;
+    const rnd=list[Math.floor(Math.random()*list.length)];
+    const pickLang=(mode==='mix')?(Math.random()<0.5?'cn':'en'):mode;
+    const pick=pickLang==='cn'?rnd.cn:rnd.en; const n=norm(pick);
+    if(!n || n===norm(correctAns) || n===banTwin || n===banCN || n===banEN || seen.has(n)) continue;
+    seen.add(n); opts.push(pick);
+  }
+  opts.sort(()=>Math.random()-0.5);
+  return {correctAns,opts};
+}
+
+function renderOptions(correctAns,opts){
+  const box=document.getElementById('options'); box.innerHTML='';
+  const letters=['A','B','C','D'];
+  (opts||[]).slice(0,4).forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.type='button'; btn.className='option'; btn.dataset.value=opt;
+    btn.innerHTML=`<span class="opt-badge">${letters[i]||''}</span><span class="opt-text">${opt}</span>`;
+    btn.onclick=()=>checkAnswer(btn.dataset.value,correctAns,btn);
+    box.appendChild(btn);
+  });
+}
+
+function rebuildOptionsForCurrent(){ if(!window.currentQ) return; const b=buildOptionsFor(window.currentQ); renderOptions(b.correctAns,b.opts); }
+
+function updateProgressUI(){
+  const total=getTotalQuestions();
+  document.getElementById('count').innerText=`Soalan: ${answeredCount+1>total?total:answeredCount+1}/${total}`;
+  const pct= total? Math.min(100, Math.round((answeredCount/total)*100)) : 0;
+  document.getElementById('progress-bar').style.width=pct+"%";
+}
+
+function checkAnswer(choice,correct,btn){
+  if(choice===correct){
+    btn.classList.add('correct'); showMessage({text:'Tahniah! 🏆',type:'success'});
+    score++; answeredCount++; document.getElementById('score').innerText='Markah: '+score;
+    const isLast=answeredCount>=getTotalQuestions();
+    setTimeout(()=>{ isLast? endGame(): nextQuestion(); }, isLast?600:450);
+  } else {
+    btn.classList.add('wrong');
+    if(score>0) score--; document.getElementById('score').innerText='Markah: '+score;
+    const box=document.getElementById('options'); box.classList.add('shake'); setTimeout(()=>box.classList.remove('shake'),350);
+    showMessage({text:'Cuba lagi! ✖️',type:'error'});
+  }
+}
+
+function startGame(){
+  score=0; answeredCount=0; elapsed=0;
+  document.getElementById('score').innerText='Markah: 0';
+  questions=(window.vocab||builtInDefault).slice();
+  shuffle(questions); startTimer(); nextQuestion();
+}
+
+function nextQuestion(){
+  if(!questions.length){ endGame(); return; }
+  currentQ=questions.shift(); window.currentQ=currentQ;
+  document.getElementById('word').innerText=currentQ.bm;
+  updateProgressUI();
+  const built=buildOptionsFor(currentQ); renderOptions(built.correctAns,built.opts);
+}
+
+function endGame(){
+  clearInterval(timer); updateProgressUI();
+  showMessage({text:'Selesai! 🥳', type:'success'});
+}
+</script>
+<script>
+// ====== MODE JAWAPAN ======
+(function(){ const sel=document.getElementById('ans-mode'); if(!sel) return; const saved=localStorage.getItem('ansLangMode')||'mix'; sel.value=saved; sel.addEventListener('change', ()=>{ localStorage.setItem('ansLangMode', sel.value); if(typeof rebuildOptionsForCurrent==='function') rebuildOptionsForCurrent(); }); })();
+</script>
+<script>
+// ====== EDITOR + PIN ======
+(function(){
+  const bar=document.getElementById('editor-bar'); const modal=document.getElementById('editor-modal'); const tbody=document.getElementById('ed-tbody');
+  const btnOpen=document.getElementById('ed-open'); const btnClose=document.getElementById('ed-close'); const btnAdd=document.getElementById('ed-add'); const btnApply=document.getElementById('ed-apply'); const btnClear=document.getElementById('ed-clear'); const btnReset=document.getElementById('ed-reset'); const btnExit=document.getElementById('ed-exit');
+  const appNameInput=document.getElementById('app-name'); const savePinBtn=document.getElementById('save-pin'); const pinInput=document.getElementById('pin-input');
+  const pinModal=document.getElementById('pin-modal'); const pinEntry=document.getElementById('pin-entry'); const pinOk=document.getElementById('pin-ok'); const pinCancel=document.getElementById('pin-cancel');
+  const btnDlJson=document.getElementById('p-dl-json'); const btnDlCsv=document.getElementById('p-dl-csv'); const btnDlHtml=document.getElementById('p-dl-html'); const btnSaveLocal=document.getElementById('p-save-local'); const btnImpJSON=document.getElementById('p-import-json'); const btnImpCSV=document.getElementById('p-import-csv'); const impFile=document.getElementById('p-file');
+
+  function isEditMode(){ try{ if(location.hash==='#edit'||location.hash==='#admin') return true; if(/([?&])edit(=1|=true)?/i.test(location.search)) return true; if(/\/edit$/i.test(location.pathname)) return true; }catch(e){} return false; }
+  function toggleBar(){ if(!bar) return; bar.style.display = isEditMode() ? 'flex' : 'none'; }
+  addEventListener('hashchange', toggleBar); addEventListener('popstate', toggleBar); toggleBar();
+
+  const appTitle=document.getElementById('app-title'); if(appNameInput){ appNameInput.value=(localStorage.getItem('appName')||'Permainan Kosa Kata'); appNameInput.addEventListener('input', ()=>{ const v=appNameInput.value.trim()||'Permainan Kosa Kata'; appTitle.textContent='🎯 '+v; document.title=v+' — Cikgu Lai'; }); appNameInput.addEventListener('change', ()=>{ const v=appNameInput.value.trim()||'Permainan Kosa Kata'; localStorage.setItem('appName', v); }); }
+
+  const PIN_KEY='editorPIN_plain'; function getPIN(){ return localStorage.getItem(PIN_KEY) || 'guru123'; }
+  function requirePIN(){ if(!isEditMode()) return; if(sessionStorage.getItem('pin_ok')==='1') return; pinModal.style.display='flex'; pinEntry.value=''; pinEntry.focus(); }
+  function closePIN(){ pinModal.style.display='none'; }
+  pinOk && pinOk.addEventListener('click', ()=>{ if((pinEntry.value||'').trim()===getPIN()){ sessionStorage.setItem('pin_ok','1'); closePIN(); } else { alert('PIN salah.'); } });
+  pinCancel && pinCancel.addEventListener('click', closePIN);
+  savePinBtn && savePinBtn.addEventListener('click', ()=>{ const v=(pinInput.value||'').trim(); if(v){ localStorage.setItem(PIN_KEY, v); alert('PIN baharu ditetapkan.'); } else { localStorage.removeItem(PIN_KEY); alert('PIN dibuang. Lalai digunakan semula (guru123).'); } });
+
+  function addRow(row){ row=row||{bm:'',cn:'',en:''}; const tr=document.createElement('tr'); tr.innerHTML='<td class="ed-num"></td>'+'<td><input value="'+(row.bm||'')+'"></td>'+'<td><input value="'+(row.cn||'')+'"></td>'+'<td><input value="'+(row.en||'')+'"></td>'+'<td style="text-align:center"><button class="btn warn ed-del">Padam</button></td>'; tr.querySelector('.ed-del').addEventListener('click', ()=>{ tr.remove(); renumber(); }); tbody.appendChild(tr); renumber(); }
+  function renderTable(list){ tbody.innerHTML=''; (list||[]).forEach(addRow); if(!list||!list.length) addRow(); renumber(); }
+  function collect(){ const rows=[]; Array.from(tbody.querySelectorAll('tr')).forEach(tr=>{ const ins=tr.querySelectorAll('input'); const bm=(ins[0]&&ins[0].value||'').trim(); const cn=(ins[1]&&ins[1].value||'').trim(); const en=(ins[2]&&ins[2].value||'').trim(); if(bm||cn||en) rows.push({bm,cn,en}); }); return rows; }
+  function renumber(){ const rows=Array.from(tbody.querySelectorAll('tr')); rows.forEach((tr,i)=>{ const cell=tr.querySelector('.ed-num'); if(cell) cell.textContent=i+1; }); const title=document.getElementById('ed-title'); if(title) title.textContent='Editor Kosa Kata ('+rows.length+')'; }
+  function applyToGame(list){ window.vocab=(list||[]).slice(); started=false; safeStart(); }
+
+  // Import / Export / Simpan
+  function download(name,blob){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),500); }
+  function toCSVData(data){ const esc=s=>'"'+String(s||'').replace(/"/g,'""')+'"'; const rows=[["BM","CN","EN"]].concat((data||[]).map(r=>[r.bm,r.cn,r.en])); return rows.map(r=>r.map(esc).join(',')).join('\n'); }
+  function parseCSV(text){ const lines=text.replace(/\r/g,'').split('\n').filter(Boolean); const out=[]; const parseLine=(line)=>{ const cells=[]; let i=0; while(i<line.length){ if(line[i]=='"'){ let j=i+1, s=''; while(j<line.length){ if(line[j]=='"' && line[j+1]=='"'){ s+='"'; j+=2; } else if(line[j]=='"'){ j++; break; } else { s+=line[j++]; } } cells.push(s); if(line[j]===',') j++; i=j; } else { let j=i; while(j<line.length && line[j]!==',') j++; cells.push(line.slice(i,j)); i = (line[j]===',')? j+1 : j; } } return cells; }; const header=parseLine(lines[0]).map(s=>s.trim().toLowerCase()); const idxBM=header.indexOf('bm'), idxCN=header.indexOf('cn'), idxEN=header.indexOf('en'); for(let k=1;k<lines.length;k++){ const c=parseLine(lines[k]); out.push({ bm:c[idxBM]||'', cn:c[idxCN]||'', en:c[idxEN]||'' }); } return out.filter(r=>r.bm||r.cn||r.en); }
+
+  btnDlJson && btnDlJson.addEventListener('click', ()=>{ const data=modal.style.display==='flex'? collect(): (window.vocab||[]); download('words.json', new Blob([JSON.stringify(data,null,2)], {type:'application/json'})); });
+  btnDlCsv && btnDlCsv.addEventListener('click',  ()=>{ const data=modal.style.display==='flex'? collect(): (window.vocab||[]); const bom='\ufeff'; download('words.csv',  new Blob([bom+toCSVData(data)], {type:'text/csv;charset=utf-8'})); });
+  btnDlHtml && btnDlHtml.addEventListener('click', ()=>{ const baked=document.documentElement.outerHTML; download('index.html', new Blob([baked], {type:'text/html;charset=utf-8'})); });
+
+  btnImpJSON && btnImpJSON.addEventListener('click', ()=>{ impFile.dataset.mode='json'; impFile.click(); });
+  btnImpCSV  && btnImpCSV .addEventListener('click', ()=>{ impFile.dataset.mode='csv';  impFile.click(); });
+  impFile && impFile.addEventListener('change', (e)=>{
+    const file = e.target.files && e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const mode = impFile.dataset.mode || 'json';
+      let data=[];
+      try{
+        if(mode==='json'){
+          const parsed = JSON.parse(reader.result);
+          data = Array.isArray(parsed)? parsed : (parsed && Array.isArray(parsed.words)? parsed.words : []);
+        } else {
+          data = parseCSV(reader.result);
+        }
+      }catch(err){ alert('Fail tidak sah.'); return; }
+      if(!data.length){ alert('Tiada data untuk diimport.'); return; }
+      renderTable(data); applyToGame(data);
+    };
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  });
+
+  btnOpen?.addEventListener('click', ()=>{ renderTable(window.vocab||[]); requirePIN(); if(sessionStorage.getItem('pin_ok')==='1'){ modal.style.display='flex'; modal.setAttribute('aria-hidden','false'); } });
+  btnClose?.addEventListener('click', ()=>{ modal.style.display='none'; modal.setAttribute('aria-hidden','true'); });
+  btnExit?.addEventListener('click', ()=>{ history.replaceState(null,'',location.pathname+location.search); bar.style.display='none'; });
+
+  btnAdd?.addEventListener('click', ()=> addRow());
+  btnApply?.addEventListener('click', ()=>{ const data=collect(); applyToGame(data); alert('Digunakan dalam permainan.'); });
+  btnClear?.addEventListener('click', ()=>{ if(confirm('Buang SEMUA baris dalam jadual editor?')){ tbody.innerHTML=''; addRow(); renumber(); } });
+  btnReset?.addEventListener('click', ()=>{ if(confirm('Pulih ke lalai asal?')){ renderTable(builtInDefault||[]); applyToGame(builtInDefault||[]); alert('Dipulihkan ke lalai.'); } });
+
+  requirePIN();
+})();
+</script>
+<!-- === v7: Viewport overlay + WAAPI upward confetti (fallback) === -->
+<style>
+#confetti-overlay{position:fixed; inset:0; pointer-events:none; z-index: 99999; contain: layout style paint;}
+.conf-up-wa{position:absolute; left:0; top:0; width:18px; height:12px; border-radius:2px; will-change:transform,opacity;}
+</style>
+<script>
+(function(){
+  function ensureOverlay(){
+    let ov=document.getElementById('confetti-overlay');
+    if(!ov){ ov=document.createElement('div'); ov.id='confetti-overlay'; document.body.appendChild(ov); }
+    return ov;
+  }
+  const COLORS=['#f43f5e','#fb7185','#eab308','#84cc16','#22c55e','#06b6d4','#60a5fa','#818cf8','#a78bfa','#f472b6','#f97316','#fca5a5'];
+  function rand(min,max){ return Math.random()*(max-min)+min; }
+  function spawnPiece(side){
+    const ov=ensureOverlay();
+    const wv = Math.max(document.documentElement.clientWidth||0, window.innerWidth||0);
+    const hv = Math.max(document.documentElement.clientHeight||0, window.innerHeight||0);
+    const el=document.createElement('div');
+    el.className='conf-up-wa';
+    const w = rand(16,24), h=rand(9,16);
+    el.style.width=w+'px'; el.style.height=h+'px';
+    el.style.background=COLORS[Math.floor(Math.random()*COLORS.length)];
+    ov.appendChild(el);
+    const startX = (side==='left') ? 0 : (wv-1);
+    const startY = hv + 10;
+    const driftPx = (rand(26, 40)/100 * wv) * (side==='left' ? 1 : -1);
+    const risePx  = hv * rand(1.05, 1.18);
+    const endRot = (side==='left' ? 1 : -1) * rand(720, 1080);
+    const dur = rand(2300, 3100);
+    const anim = el.animate([
+      { transform:`translate(${startX}px, ${startY}px) rotate(0deg)`,   opacity:1 },
+      { transform:`translate(${startX+driftPx}px, ${startY-risePx}px) rotate(${endRot}deg)`, opacity:0.28 }
+    ], { duration: dur, easing: 'cubic-bezier(.22,.55,.18,1)', fill:'forwards' });
+    anim.onfinish = ()=>{ el.remove(); };
+    setTimeout(()=>{ try{ anim.cancel(); }catch(e){} el.remove(); }, dur+350);
+  }
+  window.confettiBurst = function(){
+    const perSide = 32, step = 24;
+    for(let i=0;i<perSide;i++){ setTimeout(()=>spawnPiece('left'), i*step); }
+    for(let i=0;i<perSide;i++){ setTimeout(()=>spawnPiece('right'), i*step + 140); }
+  };
+})();
+</script>
+<!-- === v8: canvas-confetti (lampiran style) + fallback === -->
+<script>
+  window._fallbackConfettiBurst = window.confettiBurst;
+</script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+<script>
+(function(){
+  function lampiranBurst(duration=800){
+    const end = Date.now() + duration;
+    (function frame(){
+      if (window.confetti){
+        window.confetti({ particleCount: 5, angle: 60,  spread: 60, startVelocity: 45, gravity: 0.9, origin: { x: 0 } });
+        window.confetti({ particleCount: 5, angle: 120, spread: 60, startVelocity: 45, gravity: 0.9, origin: { x: 1 } });
+      } else if (typeof window._fallbackConfettiBurst==='function'){
+        window._fallbackConfettiBurst();
+      }
+      if (Date.now() < end) requestAnimationFrame(frame);
+    })();
+  }
+  window.confettiBurst = () => lampiranBurst(800);
+})();
+</script>
+<!-- === v6: Robust ding/buzz hooks === -->
+<script>
+(function(){
+  (function ensureFX(){
+    if(window.fxDing && window.fxBuzz) return;
+    try{
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      const ctx = Ctx ? new Ctx() : null;
+      function tone(type,freq,dur,vol){
+        if(!ctx) return;
+        const o=ctx.createOscillator(), g=ctx.createGain();
+        o.type=type; o.frequency.value=freq; g.gain.value=vol;
+        o.connect(g); g.connect(ctx.destination);
+        const now=ctx.currentTime;
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now+dur);
+        o.start(now); o.stop(now+dur+0.03);
+      }
+      window.fxDing = window.fxDing || function(){ tone('sine',1046,0.14,0.28); setTimeout(()=>tone('sine',1318,0.14,0.24),100); };
+      window.fxBuzz = window.fxBuzz || function(){ tone('square',140,0.3,0.28); setTimeout(()=>tone('square',90,0.3,0.24),150); };
+    }catch(e){}
+  })();
+  function safeTrigger(ok){ try{ if(ok){ window.fxDing&&fxDing(); window.confettiBurst&&confettiBurst(); } else { window.fxBuzz&&fxBuzz(); } }catch(e){} }
+  function wrapOnce(name){
+    const fn = window[name];
+    if(typeof fn==='function' && !fn.__wrapped_v6){
+      const orig=fn;
+      window[name]=function(){
+        let ok=false, res;
+        try{
+          const args=[...arguments];
+          if(args.length>=2){ ok = (args[0]===args[1]); }
+          res = orig.apply(this, args);
+          if(typeof res==='boolean') ok = res;
+        }finally{ safeTrigger(!!ok); }
+        return res;
+      };
+      window[name].__wrapped_v6 = true;
+      return true;
+    }
+    return false;
+  }
+  const targets = ['checkAnswer','verifyAnswer','onAnswer','handleAnswer','submitAnswer','markAnswer'];
+  let tries=0;
+  const poll=setInterval(()=>{
+    let any=false; for(const t of targets) any = wrapOnce(t) || any;
+    tries++; if(any || tries>120) clearInterval(poll);
+  },150);
+  document.addEventListener('click',(e)=>{
+    const el=e.target.closest('.answer,.option,.choice,[data-answer],[data-option],[data-correct]');
+    if(!el) return;
+    if(el.dataset && 'correct' in el.dataset){
+      const v=el.dataset.correct; const ok=(v===true||v==='true'||v==='1');
+      safeTrigger(ok);
+    }
+  },true);
+  document.addEventListener('answer-result', (ev)=>{
+    const ok = !!(ev.detail && ev.detail.correct);
+    safeTrigger(ok);
+  });
+})();
+</script>
+<!-- === v9: End Card (Final Score + Time) + Replay === -->
+<style>
+#end-card-aux{position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.35); z-index: 100000;}
+#end-card-aux .card{background:#fff; border-radius:20px; padding:28px 22px; width:min(520px,92vw); box-shadow:0 18px 60px rgba(0,0,0,.28); font-family:inherit; text-align:center;}
+#end-card-aux .title{font-size:26px; font-weight:800; margin-bottom:8px; color:#0f172a;}
+#end-card-aux .stats{display:flex; gap:16px; justify-content:center; margin:14px 0 22px;}
+#end-card-aux .stat{background:#f8fafc; padding:14px 16px; border-radius:14px; min-width:160px; box-shadow:inset 0 0 0 1px #e2e8f0;}
+#end-card-aux .stat .label{font-size:13px; color:#475569; letter-spacing:.3px; text-transform:uppercase;}
+#end-card-aux .stat .value{font-size:22px; font-weight:800; color:#0f172a; margin-top:4px;}
+#end-card-aux .btns{display:flex; justify-content:center; gap:12px; flex-wrap:wrap;}
+#end-card-aux .btn{appearance:none; border:0; border-radius:14px; padding:12px 18px; font-weight:700; cursor:pointer; background:#f59e0b; color:#111827; box-shadow:0 8px 18px rgba(245,158,11,.35);}
+#end-card-aux .btn:active{transform:translateY(1px);}
+</style>
+<div aria-hidden="true" id="end-card-aux">
+<div class="card">
+<div class="title">Tamat! 🎉</div>
+<div class="stats">
+<div class="stat"><div class="label">Markah Akhir</div><div class="value" id="end-score">-</div></div>
+<div class="stat"><div class="label">Masa Diambil</div><div class="value" id="end-time">-</div></div>
+</div>
+<div class="btns"><button class="btn" id="end-replay">🔁 Main Semula</button></div>
+</div>
+</div>
+<script>
+(function(){
+  window.EndAux = window.EndAux || { start:0, correct:0, total:0, shown:false };
+  function fmtTime(ms){ const s=Math.max(0,Math.round(ms/1000)); const m=Math.floor(s/60), r=s%60; return (m<10?'0':'')+m+':'+(r<10?'0':'')+r; }
+  function guessTotal(){
+    const g=window, c=['totalQuestions','TOTAL_QUESTIONS','Q_TOTAL','maxQuestions','questionsTotal'];
+    for(const k of c){ if(typeof g[k]==='number' && g[k]>0) return g[k]; }
+    if(Array.isArray(g.vocab)&&g.vocab.length) return g.vocab.length;
+    const txt=document.body.innerText||''; const m=txt.match(/(\d+)\s*[\/|dari]\s*(\d+)/i); if(m){ const t=parseInt(m[2],10); if(t>0) return t; }
+    return Math.max(EndAux.correct,10);
+  }
+  function ensureEndCard(){
+    const wrap=document.getElementById('end-card-aux'), scr=document.getElementById('end-score'), tim=document.getElementById('end-time'), btn=document.getElementById('end-replay');
+    if(!wrap||!scr||!tim||!btn) return null;
+    btn.onclick = ()=>{
+      if(typeof window.safeStart==='function'){ try{ window.started=false; window.safeStart(); }catch(e){ location.reload(); } }
+      else if(typeof window.restartGame==='function'){ try{ window.restartGame(); }catch(e){ location.reload(); } }
+      else { location.reload(); }
+      wrap.style.display='none'; EndAux.shown=false; EndAux.start=performance.now(); EndAux.correct=0;
+    };
+    return {wrap,scr,tim};
+  }
+  function showEndIfReady(){
+    if(EndAux.shown) return;
+    EndAux.total = guessTotal();
+    if(EndAux.correct >= EndAux.total && EndAux.total>0){
+      const ui = ensureEndCard(); if(!ui) return;
+      ui.scr.textContent = EndAux.correct + ' / ' + EndAux.total;
+      ui.tim.textContent = fmtTime(performance.now() - EndAux.start);
+      ui.wrap.style.display='flex'; ui.wrap.setAttribute('aria-hidden','false');
+      EndAux.shown = true;
+      if(typeof window.confettiBurst==='function'){ try{ window.confettiBurst(); }catch(e){} }
+    }
+  }
+  function onAnswer(ok){ if(!EndAux.start){ EndAux.start=performance.now(); } if(ok) EndAux.correct++; setTimeout(showEndIfReady,50); }
+  function wrap(name){
+    const fn=window[name]; if(typeof fn==='function' && !fn.__wrapped_endaux){
+      const orig=fn; window[name]=function(){ let ok=false, res; try{ const a=[...arguments]; if(a.length>=2) ok=(a[0]===a[1]); res=orig.apply(this,a); if(typeof res==='boolean') ok=res; } finally { onAnswer(!!ok); } return res; };
+      window[name].__wrapped_endaux=true; return true;
+    } return false;
+  }
+  const targets=['checkAnswer','verifyAnswer','onAnswer','handleAnswer','submitAnswer','markAnswer']; let attempts=0;
+  const poll=setInterval(()=>{ let hooked=false; targets.forEach(n=>{ hooked = wrap(n) || hooked; }); attempts++; if(hooked || attempts>120){ clearInterval(poll); } },150);
+  document.addEventListener('answer-result',(ev)=> onAnswer(!!(ev.detail&&ev.detail.correct)) );
+  document.addEventListener('click',(e)=>{ const el=e.target.closest('[data-correct], .answer, .option, .choice'); if(!el) return; if(el.dataset&&'correct'in el.dataset){ const v=el.dataset.correct; onAnswer((v===true||v==='true'||v==='1')); } }, true);
+  ['start-btn','btn-start','play','btnPlay'].forEach(id=>{ const b=document.getElementById(id); if(b && !b.__startHook){ b.addEventListener('click', ()=>{ EndAux.start=performance.now(); EndAux.correct=0; EndAux.shown=false; }, true); b.__startHook=true; } });
+})();
+</script>
+<!-- === v10: Non-repeating Question Pool Manager (QPM) === -->
+<script>
+(function(){
+  const QPM = {
+    order: [], ptr: 0, size: 0, active: false,
+    detectPoolSize(){
+      if(Array.isArray(window.vocab) && window.vocab.length) return window.vocab.length;
+      const names=['questions','QUESTIONS','questionList','data','dataset','Q','bank','items'];
+      for(const n of names){ const v=window[n]; if(Array.isArray(v)&&v.length) return v.length; }
+      const rows=document.querySelectorAll('#ed-tbody tr'); if(rows && rows.length) return rows.length;
+      return 0;
+    },
+    shuffle(n){
+      const a=[...Array(n).keys()];
+      for(let i=n-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [a[i],a[j]]=[a[j],a[i]];
+      }
+      return a;
+    },
+    reset(){
+      const n=this.detectPoolSize();
+      this.size=n; this.order=this.shuffle(n); this.ptr=0; this.active=true;
+      sessionStorage.setItem('qpm.order', JSON.stringify(this.order));
+      sessionStorage.setItem('qpm.ptr','0');
+      sessionStorage.setItem('qpm.size', String(n));
+    },
+    restore(){
+      try{
+        const n=Number(sessionStorage.getItem('qpm.size')||'0');
+        const o=JSON.parse(sessionStorage.getItem('qpm.order')||'[]');
+        const p=Number(sessionStorage.getItem('qpm.ptr')||'0');
+        if(n>0 && Array.isArray(o)&&o.length===n){
+          this.size=n; this.order=o; this.ptr=Math.min(p,n); this.active=true; return true;
+        }
+      }catch(e){}
+      return false;
+    },
+    next(){
+      if(!this.active||this.size<=0){ this.reset(); }
+      if(this.ptr>=this.size){ this.ptr=this.size; return this.size; }
+      const idx=this.order[this.ptr++];
+      sessionStorage.setItem('qpm.ptr', String(this.ptr));
+      return idx;
+    },
+    remaining(){ return Math.max(0, this.size - this.ptr); }
+  };
+  if(!QPM.restore()) QPM.reset();
+  window.__QPM = QPM;
+  function lenFromArg(arg){ if(typeof arg==='number' && isFinite(arg) && arg>0) return arg; return QPM.size || QPM.detectPoolSize(); }
+  function replaceIndexFn(name){
+    const orig=window[name];
+    window[name]=function(n){ const L=lenFromArg(n); if(L<=0) return 0; const idx=QPM.next(); return (idx>=L)? (L-1) : idx; };
+    window[name].__qpm=true; if(typeof orig==='function') window[name].__orig=orig;
+  }
+  ['getRandomIndex','randomIndex','randIndex','pickRandomIdx','pickRandomIndex','randomQuestionIndex'].forEach(replaceIndexFn);
+  function wrapLoader(name){
+    const fn=window[name];
+    if(typeof fn==='function' && !fn.__qpm_wrapped){
+      const orig=fn;
+      window[name]=function(index){
+        const L=QPM.size||QPM.detectPoolSize();
+        const idx=(typeof index==='number'&&index>=0)? index : QPM.next();
+        return orig.call(this, Math.min(idx, Math.max(0,L-1)));
+      };
+      window[name].__qpm_wrapped=true;
+    }
+  }
+  ['loadQuestion','showQuestion','renderQuestion','setQuestion','displayQuestion','presentQuestion','updateQuestion'].forEach(wrapLoader);
+  function wrapNext(name){
+    const fn=window[name];
+    if(typeof fn==='function' && !fn.__qpm_wrapped){
+      const orig=fn;
+      window[name]=function(){
+        const L=QPM.size||QPM.detectPoolSize();
+        const idx=QPM.next();
+        const loaders=['loadQuestion','showQuestion','renderQuestion','setQuestion','displayQuestion','presentQuestion','updateQuestion'];
+        for(const ld of loaders){ if(typeof window[ld]==='function'){ return window[ld](idx); } }
+        return orig.apply(this, arguments);
+      };
+      window[name].__qpm_wrapped=true;
+    }
+  }
+  ['nextQuestion','loadNextQuestion','showNextQuestion','newQuestion','advance','next'].forEach(wrapNext);
+  function addReplayHook(){
+    const btn=document.getElementById('end-replay');
+    if(btn && !btn.__qpmHook){
+      btn.addEventListener('click', ()=>{
+        QPM.reset();
+        if(typeof window.safeStart==='function'){ try{ window.started=false; window.safeStart(); return; }catch(e){} }
+        if(typeof window.restartGame==='function'){ try{ window.restartGame(); return; }catch(e){} }
+        location.reload();
+      }, true);
+      btn.__qpmHook=true;
+    }
+  }
+  addReplayHook();
+  ['start-btn','btn-start','play','btnPlay'].forEach(id=>{
+    const b=document.getElementById(id);
+    if(b && !b.__qpmStart){ b.addEventListener('click', ()=>QPM.reset(), true); b.__qpmStart=true; }
+  });
+  let lastQuestionText='';
+  const mo=new MutationObserver(()=>{
+    const q=document.querySelector('#question,.question,[data-role="question"]');
+    if(q){
+      const t=(q.innerText||q.textContent||'').trim();
+      if(t && t===lastQuestionText){
+        const triggers=['nextQuestion','loadNextQuestion','showNextQuestion','advance','next'];
+        for(const n of triggers){ if(typeof window[n]==='function'){ window[n](); return; } }
+      }
+      lastQuestionText=t;
+    }
+  });
+  try{ mo.observe(document.body,{childList:true,subtree:true}); }catch(e){}
+})();
+</script>
+<!-- === v11: Hard Replay Reset === -->
+<script>
+(function(){
+  function $(sel){ return document.querySelector(sel); }
+  function $all(sel){ return Array.from(document.querySelectorAll(sel)); }
+  function setScore(val,total){
+    ['#score','#skor','.score','.skor','[data-role="score"]','[data-id="score"]'].forEach(sel=>
+      $all(sel).forEach(el=>{ const t=(typeof total==='number'&&total>0)? `${val}/${total}`: String(val); if(el.tagName==='INPUT') el.value=t; else el.textContent=t; })
+    );
+  }
+  function setTime(str){
+    ['#time','#masa','.time','.masa','[data-role="time"]'].forEach(sel=>
+      $all(sel).forEach(el=>{ if(el.tagName==='INPUT') el.value=str; else el.textContent=str; })
+    );
+  }
+  function setQuestionNumber(n){
+    ['#qno','#questionNo','#bil','.qno','.question-no','[data-role="qno"]'].forEach(sel=>
+      $all(sel).forEach(el=>{ if(el.tagName==='INPUT') el.value=String(n); else el.textContent=String(n); })
+    );
+  }
+  function getQuestionText(){
+    const cand=['#question','.question','[data-role="question"]','.prompt','.soalan','h2','h3'];
+    for(const s of cand){
+      const el=$(s); if(el){ const t=(el.innerText||el.textContent||'').trim(); if(t.length>0) return t; }
+    }
+    return '';
+  }
+  window.EndAux = window.EndAux || { start:0, correct:0, total:0, shown:false };
+  window.__QPM = window.__QPM || { reset:()=>{}, order:[0], size:0, ptr:0 };
+  function tryLoadIndex(idx){
+    const loaders=['loadQuestion','showQuestion','renderQuestion','setQuestion','displayQuestion','presentQuestion','updateQuestion'];
+    for(const ld of loaders){
+      if(typeof window[ld]==='function'){
+        try{ window[ld](idx); return true; }catch(e){}
+      }
+    }
+    return false;
+  }
+  function clickStartButtons(){
+    const btns=$all('#start-btn,#btn-start,#play,#btnPlay,[data-role="start"],button')
+      .filter(b=>/^(mula|mulakan|start|main|play)/i.test((b.textContent||b.value||'').trim()));
+    if(btns[0]){ try{ btns[0].click(); return true; }catch(e){} }
+    return false;
+  }
+  function hardReplayReset(){
+    const ec=$('#end-card-aux'); if(ec){ ec.style.display='none'; ec.setAttribute('aria-hidden','true'); }
+    EndAux.start=performance.now(); EndAux.correct=0; EndAux.shown=false;
+    if(window.__QPM && typeof window.__QPM.reset==='function'){ window.__QPM.reset(); }
+    const total = (window.__QPM && window.__QPM.size)? window.__QPM.size : undefined;
+    setScore(0,total); setTime('00:00'); setQuestionNumber(1);
+    const prev = getQuestionText();
+    const firstIdx = (window.__QPM && Array.isArray(window.__QPM.order)) ? window.__QPM.order[0] : 0;
+    let ok=false;
+    if(typeof window.safeStart==='function'){ try{ window.started=false; window.safeStart(); ok=true; }catch(e){} }
+    else if(typeof window.restartGame==='function'){ try{ window.restartGame(); ok=true; }catch(e){} }
+    if(!ok){ ok = tryLoadIndex(firstIdx); }
+    if(!ok){ ok = clickStartButtons(); }
+    setTimeout(()=>{ const nowTxt=getQuestionText(); if(nowTxt===prev || !nowTxt){ try{ location.reload(); }catch(e){} } }, 600);
+  }
+  const rep=document.getElementById('end-replay');
+  if(rep && !rep.__v11){
+    rep.addEventListener('click',(ev)=>{ ev.preventDefault(); ev.stopPropagation(); hardReplayReset(); }, true);
+    rep.__v11=true;
+  }
+})();
+</script>
+<!-- === v12: Toast + Save(Local) + BGM === -->
+<style>
+#toast-box{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:1000000;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{min-width:220px;max-width:88vw;background:#0ea5e9;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);font-size:14px;opacity:.98;transition:opacity .3s}
+.toast.error{background:#ef4444}
+</style>
+<script>
+(function(){
+  function ensureToastBox(){ let box=document.getElementById('toast-box'); if(!box){ box=document.createElement('div'); box.id='toast-box'; document.body.appendChild(box); } return box; }
+  function toastOK(msg='✅ Berjaya disimpan.'){ const box=ensureToastBox(); const t=document.createElement('div'); t.className='toast'; t.textContent=msg; box.appendChild(t); setTimeout(()=>{ t.style.opacity='0'; setTimeout(()=>t.remove(),280); }, 1600); }
+  function toastERR(msg='⚠️ Ralat tindakan.'){ const box=ensureToastBox(); const t=document.createElement('div'); t.className='toast error'; t.textContent=msg; box.appendChild(t); setTimeout(()=>{ t.style.opacity='0'; setTimeout(()=>t.remove(),280); }, 2000); }
+  if(typeof window.showMessage!=='function'){ window.showMessage=(o)=>{ (o&&o.type==='error')?toastERR(o.text||'Ralat'):toastOK(o&&o.text||'Berjaya.'); }; }
+
+  function collectVocab(){
+    const rows=[]; document.querySelectorAll('#ed-tbody tr').forEach(tr=>{
+      const ins=tr.querySelectorAll('input'); const bm=(ins[0]?.value||'').trim(); const cn=(ins[1]?.value||'').trim(); const en=(ins[2]?.value||'').trim();
+      if(bm||cn||en) rows.push({bm,cn,en});
+    });
+    if(rows.length) return rows;
+    if(Array.isArray(window.vocab) && window.vocab.length) return window.vocab.slice();
+    return [];
+  }
+  function doSaveLocal(e){
+    try{
+      const data=collectVocab();
+      const appName=(document.getElementById('app-name')?.value || localStorage.getItem('appName') || 'Permainan Kosa Kata').trim();
+      localStorage.setItem('savedVocab', JSON.stringify(data));
+      localStorage.setItem('appName', appName);
+      if(Array.isArray(data) && data.length){
+        window.vocab=data.slice();
+        if(typeof window.safeStart==='function'){ try{ window.started=false; window.safeStart(); }catch(e){} }
+      }
+      toastOK('✅ Disimpan ke peranti (Local).');
+    }catch(err){ toastERR('⚠️ Ralat simpan: '+ err.message); }
+    if(e){ e.preventDefault?.(); e.stopPropagation?.(); }
+  }
+  function bindSaveButtons(){
+    const byId=document.getElementById('p-save-local');
+    if(byId && !byId.__saveBound){ byId.addEventListener('click', doSaveLocal, true); byId.__saveBound=true; }
+    document.querySelectorAll('[data-action="save-local"]').forEach(el=>{ if(!el.__saveBound){ el.addEventListener('click', doSaveLocal, true); el.__saveBound=true; } });
+    const candidates = Array.from(document.querySelectorAll('button, a, [role="button"], input[type="button"], input[type="submit"]'));
+    candidates.forEach(el=>{ const t=(el.textContent||el.value||'').trim(); if(/simpan\s*(?:\(\s*local\s*\)|local|ke\s*peranti)/i.test(t)){ if(!el.__saveBound){ el.addEventListener('click', doSaveLocal, true); el.__saveBound=true; } } });
+  }
+  bindSaveButtons(); new MutationObserver(bindSaveButtons).observe(document.documentElement,{childList:true,subtree:true});
+
+  // BGM
+  function ensureBGM(){
+    let a=document.getElementById('bgm');
+    if(!a){ a=document.createElement('audio'); a.id='bgm'; a.preload='auto'; a.loop=true;
+      a.innerHTML = '<source src="SakuraGirlDaisychosic.com.mp3" type="audio/mpeg"><source src="bgm.mp3" type="audio/mpeg"><source src="music.mp3" type="audio/mpeg">';
+      document.body.appendChild(a);
+    }
+    return a;
+  }
+  const bgm=ensureBGM();
+  const btn=document.getElementById('toggle-bgm') || document.querySelector('[data-role="bgm-toggle"]');
+  const vol=document.getElementById('bgm-vol') || document.querySelector('[data-role="bgm-vol"], input[type="range"][name*="bgm"], input[type="range"][id*="bgm"]');
+  const volVal=document.getElementById('bgm-vol-val') || document.querySelector('[data-role="bgm-vol-val"]');
+  const custom=localStorage.getItem('bgmSrc'); if(custom){ try{ bgm.src=custom; }catch(e){} }
+  function setVol(n){ n=Math.max(0,Math.min(100, Number(n||60))); const f=n/100; try{ bgm.volume=f; }catch(e){} localStorage.setItem('bgmVol', String(n)); if(vol && String(vol.value)!==String(n)) vol.value=String(n); if(volVal){ volVal.textContent=n+'%'; } }
+  function applySavedVol(){ const saved=Number(localStorage.getItem('bgmVol')||'60'); setVol(saved); }
+  applySavedVol();
+  async function tryPlaySequential(){
+    const cands=[]; if(bgm.src) cands.push(bgm.src); Array.from(bgm.querySelectorAll('source')).forEach(s=>{ if(s.src) cands.push(s.src); });
+    const override=localStorage.getItem('bgmSrc'); if(override) cands.unshift(override);
+    let last=null;
+    for(const url of cands){ try{ if(bgm.src!==url) bgm.src=url; await bgm.play(); return true; }catch(e){ last=e; } }
+    window.showMessage({text:'⚠️ Gagal main muzik. Pastikan fail .mp3 wujud & boleh dimainkan.', type:'error'});
+    if(last) console.warn('BGM play error:', last);
+    return false;
+  }
+  function bindBGM(){
+    if(btn && !btn.__bgm){ btn.addEventListener('click', async ()=>{ try{ if(bgm.paused){ const ok=await tryPlaySequential(); if(ok){ btn.textContent='⏸️ Jeda'; } } else { bgm.pause(); btn.textContent='▶️ Muzik'; } }catch(e){ window.showMessage({text:'⚠️ Tidak dapat mainkan muzik.', type:'error'}); } }, true); btn.__bgm=true; }
+    if(vol && !vol.__bgm){ const h=(e)=> setVol(e.target.value); vol.addEventListener('input',h,true); vol.addEventListener('change',h,true); vol.__bgm=true; const saved=Number(localStorage.getItem('bgmVol')||'60'); if(String(vol.value)!==String(saved)) vol.value=String(saved); if(volVal) volVal.textContent=saved+'%'; }
+  }
+  bindBGM(); new MutationObserver(bindBGM).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+<script>
+document.addEventListener('click', function(e){
+  if(e.target.classList.contains('eye-btn')){
+    const targetId = e.target.dataset.target;
+    const input = document.getElementById(targetId);
+    if(input.type === 'password'){
+      input.type = 'text';
+      e.target.textContent = '🙈';
+    } else {
+      input.type = 'password';
+      e.target.textContent = '👁️';
+    }
+  }
+});
+</script></body>
+</html>
